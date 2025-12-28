@@ -1,0 +1,25 @@
+# --- Datos persistentes de Docker (Base de datos) ---
+mysql_data/
+mysql/
+
+# IGNORAR TODOS LOS ARCHIVOS .ENV (EL DE SRC Y EL DE MYSQL)
+**/.env
+
+# --- Laravel (Dentro de la subcarpeta src) ---
+src/.env
+src/vendor/
+src/node_modules/
+src/public/storage
+src/public/build
+src/storage/*.key
+src/storage/framework/cache/data/*
+src/storage/framework/sessions/*
+src/storage/framework/views/*
+
+# --- Logs y archivos temporales ---
+*.log
+.phpunit.result.cache
+.DS_Store
+
+# Temporales de Laravel
+src/storage/*.log

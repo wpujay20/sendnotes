@@ -1,0 +1,94 @@
+networks:
+  laravel_network:
+    driver: bridge
+services:
+  server:
+    build:
+      context: .
+      dockerfile: dockerfiles/nginx.dockerfile
+    ports:
+      - "8000:80"
+    volumes:
+      - ./src:/var/www/html
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - php
+      - mysql
+    container_name: laravel_server
+    networks:
+      - laravel_network
+  php:
+    build:
+      context: .
+      dockerfile: dockerfiles/php.dockerfile
+    volumes:
+      - ./src:/var/www/html:delegated
+    container_name: laravel_php
+    networks:
+      - laravel_network
+    tty: true
+    stdin_open: true
+  mysql:
+    image: mysql:8.0
+    container_name: mysql_db
+    restart: always
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+      - MYSQL_DATABASE=laravel
+      - MYSQL_USER=laravel
+      - MYSQL_PASSWORD=laravel
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql_data:/var/lib/mysql
+    networks:
+      - laravel_network
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: pma
+    restart: always
+    environment:
+      - PMA_HOST=mysql
+      - PMA_PORT=3306
+      - PMA_ARBITRARY=1
+    ports:
+      - "8091:80"
+    depends_on:
+      - mysql
+    networks:
+      - laravel_network
+  composer:
+    build:
+      context: .
+      dockerfile: dockerfiles/composer.dockerfile
+    environment:
+      - COMPOSER_PROCESS_TIMEOUT=2000  # <--- Agrega esto
+    volumes:
+      - ./src:/var/www/html:delegated
+    depends_on:
+      - php
+    networks:
+      - laravel_network
+    tty: true
+    stdin_open: true
+  artisan:
+    build:
+      context: .
+      dockerfile: dockerfiles/php.dockerfile
+    volumes:
+      - ./src:/var/www/html:delegated
+    entrypoint: ["php", "/var/www/html/artisan"]
+    networks:
+      - laravel_network
+  node:
+      image: node:20-alpine
+      container_name: laravel_node
+      volumes:
+        - ./src:/var/www/html
+      working_dir: /var/www/html
+      # Esto lo mantiene encendido aunque npm falle
+      command: sh -c "npm install && npm run dev"
+      ports:
+        - "5173:5173"
+      networks:
+        - laravel_network
